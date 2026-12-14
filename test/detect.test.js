@@ -6107,6 +6107,14 @@ test("hover-scale reads :hover in a selector list or before :not() (issue #581)"
   assert.deepStrictEqual(rulesFor(".card:hover, .card:focus-within { transform: scale(1.01); }\n"), []);
   assert.deepStrictEqual(rulesFor(".card:hover:not(.x) { color: red; }\n"), []);
   assert.deepStrictEqual(scanSource("<p>Use :hover, then</p>\n<style>.a { transform: translateY(-4px) }</style>\n", "Card.vue", { kind: "web" }).filter((f) => f.rule === "hover-scale"), []);
+  // Issue #1662: @apply inside a :hover rule reads like the hover: classes.
+  assert.deepStrictEqual(lines(".card:hover {\n  @apply scale-105 shadow-xl;\n}\n\n.tile:hover {\n  @apply -translate-y-1;\n}\n"), [1, 5]);
+  assert.deepStrictEqual(rulesFor(".card:hover, .card:focus-within { @apply scale-[1.05]; }\n"), ["hover-scale"]);
+  assert.deepStrictEqual(rulesFor(".card {\n  &:hover {\n    @apply scale-102;\n  }\n}\n"), ["hover-scale"]);
+  for (const quiet of ["scale-100", "scale-95", "-translate-y-0", "translate-y-1"]) {
+    assert.deepStrictEqual(rulesFor(`.card:hover { @apply ${quiet}; }\n`), [], quiet);
+  }
+  assert.deepStrictEqual(rulesFor(".card:hover img { @apply scale-110; }\n"), []);
 });
 
 test("hover-scale flags Framer Motion whileHover scale and lift (issue #196)", () => {
